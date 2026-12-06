@@ -41,6 +41,8 @@ No helper entities are required.
 | Cover | yes | – | The cover to open when the door opens. |
 | Restore the cover when the door is closed again | no | off | Memorize the cover's position when the door opens and restore it after the door has been closed — only if the cover is still fully open at that point. |
 | Door-closed grace period | no | 10 s | How long the door must stay closed before the cover is restored. Reopening within this period keeps the cover open. |
+| Notify | no | – | Notify entities (e.g. phones). Short message when the cover was raised and when it was restored. |
+| Notification title | no | – | Title of those messages, e.g. the name of the home, so you know which instance sent it. |
 
 ## How it works
 

@@ -43,6 +43,8 @@ shutters this blueprint lowered.
 | Door contacts | no | – | Contacts that guard the shutters below. |
 | Guarded shutters | no | – | Not lowered while any of the door contacts is open. |
 | Enable switch | no | – | The automation only acts while this entity is on. |
+| Notify | no | – | Notify entities (e.g. phones). Short message when shutters were shaded or raised again. |
+| Notification title | no | – | Title of those messages, e.g. the name of the home, so you know which instance sent it. |
 
 ## How it works
 

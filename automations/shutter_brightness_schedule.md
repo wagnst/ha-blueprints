@@ -40,6 +40,8 @@ No helper entities are required.
 | Door contacts | no | – | Contacts that guard the shutters below. |
 | Guarded shutters | no | – | Shutters not moved while any of the door contacts is open. |
 | Enable switch | no | – | The automation only acts while this entity is on. |
+| Notify | no | – | Notify entities (e.g. phones). Short message when shutters moved, e.g. "Shutters down to 20 %: Bad, Schlafzimmer". |
+| Notification title | no | – | Title of those messages, e.g. the name of the home, so you know which instance sent it. |
 
 ## How it works
 

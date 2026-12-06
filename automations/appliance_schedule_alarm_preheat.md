@@ -39,6 +39,8 @@ No helper entities are required.
 | Alarm sensor | no | – | Timestamp sensor of the next alarm. |
 | Before the alarm | no | 30 min | How long before the alarm the appliance switches on. |
 | Enable switch | no | – | Scheduled and alarm starts only happen while this entity is on. |
+| Notify | no | – | Notify entities (e.g. phones). Short message on a scheduled or alarm start and on the run-time switch-off (not for the follower). |
+| Notification title | no | – | Title of those messages, e.g. the name of the home, so you know which instance sent it. |
 
 ## How it works
 

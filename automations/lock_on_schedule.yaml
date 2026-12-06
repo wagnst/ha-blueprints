@@ -1,0 +1,112 @@
+blueprint:
+  name: Lock on Schedule
+  description: >-
+    Locks a door lock (e.g. a Nuki) at a set time every day, but only when the
+    door contact reports the door closed. If the door is open or its contact
+    is unavailable, the lock is left alone and the notify targets are told,
+    so a lock bolt never shoots out into an open door. A lock that is already
+    locked is left as it is. An optional switch pauses it while it is off.
+  domain: automation
+  author: Steffen Wagner
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/wagnst/ha-blueprints/releases/latest/download/lock_on_schedule.yaml
+  input:
+    lock:
+      name: Lock
+      selector:
+        entity:
+          filter:
+            domain: lock
+    door_sensor:
+      name: Door contact
+      description: Binary sensor of the door ('on' means open).
+      selector:
+        entity:
+          filter:
+            domain: binary_sensor
+    time:
+      name: Time
+      default: "00:00:00"
+      selector:
+        time: {}
+    enable_entity:
+      name: Enable switch (optional)
+      description: Lock only while this entity is on. Leave empty to lock every day.
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - input_boolean
+              - switch
+              - binary_sensor
+    notify_targets:
+      name: Notify (optional)
+      description: >-
+        Notify entities (e.g. phones) that are told when the door was locked or
+        could not be locked because it is open. Leave empty for no messages.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: notify
+    notify_title:
+      name: Notification title (optional)
+      description: Title of those messages, e.g. the name of the home, so you know which instance sent it.
+      default: ""
+      selector:
+        text: {}
+
+mode: single
+max_exceeded: silent
+
+triggers:
+  - trigger: time
+    at: !input time
+
+variables:
+  lock: !input lock
+  door: !input door_sensor
+  enable_entity: !input enable_entity
+  notify_targets: !input notify_targets
+  notify_title: !input notify_title
+  lock_name: "{{ state_attr(lock, 'friendly_name') or lock }}"
+
+conditions:
+  - "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
+  - "{{ not is_state(lock, 'locked') }}"
+
+actions:
+  - if:
+      - condition: state
+        entity_id: !input door_sensor
+        state: "off"
+    then:
+      - action: lock.lock
+        target:
+          entity_id: "{{ lock }}"
+      - alias: Tell the notify targets
+        if: "{{ notify_targets | count > 0 }}"
+        then:
+          - action: notify.send_message
+            continue_on_error: true
+            target:
+              entity_id: "{{ notify_targets }}"
+            data:
+              title: "{{ notify_title }}"
+              message: "{{ lock_name }} locked ({{ now().strftime('%H:%M') }})."
+    else:
+      - alias: Door open or contact unavailable, leave the lock alone and tell the notify targets
+        if: "{{ notify_targets | count > 0 }}"
+        then:
+          - action: notify.send_message
+            continue_on_error: true
+            target:
+              entity_id: "{{ notify_targets }}"
+            data:
+              title: "{{ notify_title }}"
+              message: >-
+                {{ lock_name }} not locked: the door is
+                {{ 'open' if is_state(door, 'on') else 'reported ' ~ states(door) }}.

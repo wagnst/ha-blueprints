@@ -114,6 +114,23 @@ blueprint:
               - input_boolean
               - switch
               - binary_sensor
+    notify_targets:
+      name: Notify (optional)
+      description: >-
+        Notify entities (e.g. phones) that get a short message whenever this
+        automation actually does something. Leave empty for no messages.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: notify
+    notify_title:
+      name: Notification title (optional)
+      description: Title of those messages, e.g. the name of the home, so you know which instance sent it.
+      default: ""
+      selector:
+        text: {}
 
 mode: queued
 max: 10
@@ -155,6 +172,8 @@ variables:
   appliance: !input appliance
   follower: !input follower
   enable_entity: !input enable_entity
+  notify_targets: !input notify_targets
+  notify_title: !input notify_title
   days_1: !input days_1
   days_2: !input days_2
   days_3: !input days_3
@@ -175,6 +194,17 @@ actions:
           - action: homeassistant.turn_on
             target:
               entity_id: "{{ appliance }}"
+          - alias: Tell the notify targets what happened
+            if: "{{ notify_targets | count > 0 }}"
+            then:
+              - action: notify.send_message
+                continue_on_error: true
+                target:
+                  entity_id: "{{ notify_targets }}"
+                data:
+                  title: "{{ notify_title }}"
+                  message: >-
+                    {{ state_attr(appliance, 'friendly_name') or appliance }} on {% if trigger.id == 'alarm' %}({{ alarm_lead_minutes }} min before the alarm){% else %}(schedule {{ now().strftime('%H:%M') }}){% endif %}
       - alias: Run time over
         conditions:
           - condition: trigger
@@ -183,6 +213,17 @@ actions:
           - action: homeassistant.turn_off
             target:
               entity_id: "{{ appliance }}"
+          - alias: Tell the notify targets what happened
+            if: "{{ notify_targets | count > 0 }}"
+            then:
+              - action: notify.send_message
+                continue_on_error: true
+                target:
+                  entity_id: "{{ notify_targets }}"
+                data:
+                  title: "{{ notify_title }}"
+                  message: >-
+                    {{ state_attr(appliance, 'friendly_name') or appliance }} off (run time over)
       - alias: Follower mirrors the appliance
         conditions:
           - condition: trigger

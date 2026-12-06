@@ -100,6 +100,17 @@ next Echo or phone alarm, off again after a run time. An optional light
 
 [Code](automations/appliance_schedule_alarm_preheat.yaml) · [Documentation](automations/appliance_schedule_alarm_preheat.md)
 
+### [Lock on Schedule](automations/lock_on_schedule.md)
+
+Locks a door lock (e.g. a Nuki) every day at a set time, default midnight,
+but only when the door contact reports the door closed. If the door is open
+the lock is left alone and you get a message instead. Optional enable switch
+and notification targets.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fwagnst%2Fha-blueprints%2Freleases%2Flatest%2Fdownload%2Flock_on_schedule.yaml)
+
+[Code](automations/lock_on_schedule.yaml) · [Documentation](automations/lock_on_schedule.md)
+
 ## License
 
 [MIT](LICENSE)
