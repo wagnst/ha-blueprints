@@ -1,0 +1,173 @@
+blueprint:
+  name: Shutter Brightness Schedule
+  description: >-
+    Lowers roller shutters to a set position when it gets dark outside and
+    raises them again when it gets light, driven by an illuminance sensor.
+    Shutters in front of doors can be guarded by door contacts: while one
+    of those doors is open, the guarded shutters are left alone, and they
+    catch up as soon as the doors are closed again. Closing never raises a
+    shutter that is already lower, opening never lowers one that is
+    already higher. An optional switch (e.g. an "automations" toggle)
+    pauses everything while it is off.
+  domain: automation
+  author: Steffen Wagner
+  homeassistant:
+    min_version: 2024.10.0
+  # Points at the latest GitHub release asset, so re-importing the blueprint
+  # always fetches the newest released version.
+  source_url: https://github.com/wagnst/ha-blueprints/releases/latest/download/shutter_brightness_schedule.yaml
+  input:
+    illuminance_sensor:
+      name: Illuminance sensor
+      description: Outdoor illuminance sensor (lx).
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: illuminance
+    covers:
+      name: Shutters
+      description: The shutters to lower and raise.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: cover
+    close_below:
+      name: Close below
+      description: Lower the shutters once the illuminance drops below this value.
+      default: 1
+      selector:
+        number:
+          min: 0
+          max: 1000
+          unit_of_measurement: lx
+          mode: box
+    open_above:
+      name: Open above
+      description: Raise the shutters once the illuminance rises above this value.
+      default: 100
+      selector:
+        number:
+          min: 0
+          max: 100000
+          unit_of_measurement: lx
+          mode: box
+    stable_for:
+      name: Stable for
+      description: How long the illuminance must stay beyond a threshold before the shutters move (filters clouds and car lights).
+      default:
+        minutes: 5
+      selector:
+        duration: {}
+    close_position:
+      name: Close position
+      description: Position to lower the shutters to (0 = closed, 100 = open).
+      default: 20
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    open_position:
+      name: Open position
+      description: Position to raise the shutters to.
+      default: 100
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    door_sensors:
+      name: Door contacts (optional)
+      description: >-
+        Door or window contacts (on = open). While any of them is open, the
+        guarded shutters below are not moved.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: binary_sensor
+    guarded_covers:
+      name: Guarded shutters (optional)
+      description: Shutters in front of the doors above; they catch up when every door is closed again.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: cover
+    enable_entity:
+      name: Enable switch (optional)
+      description: The automation only acts while this entity is on, e.g. an input_boolean that pauses all schedules.
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - input_boolean
+              - switch
+              - binary_sensor
+
+mode: queued
+max: 5
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input illuminance_sensor
+    below: !input close_below
+    for: !input stable_for
+    id: close
+  - trigger: numeric_state
+    entity_id: !input illuminance_sensor
+    above: !input open_above
+    for: !input stable_for
+    id: open
+  - trigger: state
+    entity_id: !input door_sensors
+    to: "off"
+    for:
+      minutes: 1
+    id: door_closed
+
+variables:
+  sensor: !input illuminance_sensor
+  covers: !input covers
+  guarded: !input guarded_covers
+  doors: !input door_sensors
+  enable_entity: !input enable_entity
+  close_below: !input close_below
+  open_above: !input open_above
+  close_position: !input close_position
+  open_position: !input open_position
+  lux: "{{ states(sensor) | float(-1) }}"
+  # A door contact triggers a catch-up: the current illuminance decides which way.
+  action_mode: >-
+    {%- if trigger.id in ['close', 'open'] -%}{{ trigger.id }}
+    {%- elif 0 <= lux < close_below -%}close
+    {%- elif lux > open_above -%}open
+    {%- else -%}none{%- endif -%}
+  doors_open: "{{ doors | select('is_state', 'on') | list | count > 0 }}"
+  candidates: "{{ guarded if trigger.id == 'door_closed' else covers }}"
+  targets: >-
+    {% set ns = namespace(out=[]) %}
+    {% for c in candidates if not (doors_open and c in guarded) %}
+      {% set pos = state_attr(c, 'current_position') %}
+      {% if pos is not none and not is_state(c, 'unavailable') %}
+        {% if action_mode == 'close' and pos | int > close_position | int %}{% set ns.out = ns.out + [c] %}
+        {% elif action_mode == 'open' and pos | int < open_position | int %}{% set ns.out = ns.out + [c] %}{% endif %}
+      {% endif %}
+    {% endfor %}{{ ns.out }}
+
+conditions:
+  - "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
+  - "{{ action_mode in ['close', 'open'] and targets | count > 0 }}"
+
+actions:
+  - action: cover.set_cover_position
+    target:
+      entity_id: "{{ targets }}"
+    data:
+      position: "{{ close_position if action_mode == 'close' else open_position }}"
