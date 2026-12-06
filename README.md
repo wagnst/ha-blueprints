@@ -66,6 +66,40 @@ mean helper, so compressor cycling can't suppress the alert).
 
 [Code](automations/wine_cabinet_monitor.yaml) · [Documentation](automations/wine_cabinet_monitor.md)
 
+### [Shutter Brightness Schedule](automations/shutter_brightness_schedule.md)
+
+Lowers roller shutters to a set position when an outdoor illuminance
+sensor reports dusk and raises them again at dawn. Shutters in front of
+doors are guarded by door contacts and catch up once the doors are closed.
+Never raises a shutter that is already lower, never lowers one that is
+already higher. Optional enable switch to pause it while you are away.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fwagnst%2Fha-blueprints%2Freleases%2Flatest%2Fdownload%2Fshutter_brightness_schedule.yaml)
+
+[Code](automations/shutter_brightness_schedule.yaml) · [Documentation](automations/shutter_brightness_schedule.md)
+
+### [Shutter Heat Protection](automations/shutter_heat_protection.md)
+
+Lowers the shutters to a shading position during the day when it is warm
+outside, warm inside and the sun is bright, and raises them again before
+sunset — only the ones still at the shading position, so manual moves
+win. Door contacts keep shutters in front of open doors up.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fwagnst%2Fha-blueprints%2Freleases%2Flatest%2Fdownload%2Fshutter_heat_protection.yaml)
+
+[Code](automations/shutter_heat_protection.yaml) · [Documentation](automations/shutter_heat_protection.md)
+
+### [Appliance Schedule with Alarm Pre-heat](automations/appliance_schedule_alarm_preheat.md)
+
+Runs an appliance that needs to warm up, e.g. an espresso machine: on at
+up to three times of day on chosen weekdays and a set time before the
+next Echo or phone alarm, off again after a run time. An optional light
+(e.g. the coffee bar LED) follows it on and off.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fwagnst%2Fha-blueprints%2Freleases%2Flatest%2Fdownload%2Fappliance_schedule_alarm_preheat.yaml)
+
+[Code](automations/appliance_schedule_alarm_preheat.yaml) · [Documentation](automations/appliance_schedule_alarm_preheat.md)
+
 ## License
 
 [MIT](LICENSE)

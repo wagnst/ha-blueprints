@@ -1,0 +1,201 @@
+blueprint:
+  name: Appliance Schedule with Alarm Pre-heat
+  description: >-
+    Runs an appliance that needs time to warm up, e.g. an espresso machine.
+    It switches on at up to three times of day on chosen weekdays, and a
+    set time before the next alarm of a phone or Echo, and switches off on
+    its own after a run time, also when you switched it on by hand. An
+    optional second light or switch (e.g. a LED strip at the coffee bar)
+    follows the appliance on and off. An optional switch pauses the
+    scheduled and alarm starts while it is off; auto-off and the follower
+    keep working.
+  domain: automation
+  author: Steffen Wagner
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/wagnst/ha-blueprints/releases/latest/download/appliance_schedule_alarm_preheat.yaml
+  input:
+    appliance:
+      name: Appliance
+      selector:
+        entity:
+          filter:
+            domain:
+              - switch
+              - light
+              - input_boolean
+    follower:
+      name: Follower (optional)
+      description: Light or switch that is switched on and off together with the appliance.
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - light
+              - switch
+    run_time:
+      name: Run time
+      description: Switch the appliance off after it has been on this long.
+      default:
+        hours: 2
+      selector:
+        duration: {}
+    time_1:
+      name: Start 1
+      default: "07:45:00"
+      selector:
+        time: {}
+    days_1:
+      name: Start 1 on
+      description: Leave empty to disable this start.
+      default: [mon, tue, wed, thu, fri]
+      selector:
+        select:
+          multiple: true
+          options: &days
+            - {label: Monday, value: mon}
+            - {label: Tuesday, value: tue}
+            - {label: Wednesday, value: wed}
+            - {label: Thursday, value: thu}
+            - {label: Friday, value: fri}
+            - {label: Saturday, value: sat}
+            - {label: Sunday, value: sun}
+    time_2:
+      name: Start 2
+      default: "09:00:00"
+      selector:
+        time: {}
+    days_2:
+      name: Start 2 on
+      default: [sat, sun]
+      selector:
+        select:
+          multiple: true
+          options: *days
+    time_3:
+      name: Start 3
+      default: "14:45:00"
+      selector:
+        time: {}
+    days_3:
+      name: Start 3 on
+      default: [mon, tue, wed, thu, fri, sat, sun]
+      selector:
+        select:
+          multiple: true
+          options: *days
+    alarm_sensor:
+      name: Alarm sensor (optional)
+      description: Timestamp sensor of the next alarm, e.g. an Echo's or a phone's "Next alarm".
+      default: []
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: timestamp
+    alarm_lead_minutes:
+      name: Before the alarm
+      description: How many minutes before the alarm the appliance switches on.
+      default: 30
+      selector:
+        number:
+          min: 0
+          max: 180
+          unit_of_measurement: min
+    enable_entity:
+      name: Enable switch (optional)
+      description: Scheduled and alarm starts only happen while this entity is on.
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - input_boolean
+              - switch
+              - binary_sensor
+
+mode: queued
+max: 10
+max_exceeded: silent
+
+trigger_variables:
+  alarm_sensor: !input alarm_sensor
+  alarm_lead_minutes: !input alarm_lead_minutes
+
+triggers:
+  - trigger: time
+    at: !input time_1
+    id: start_1
+  - trigger: time
+    at: !input time_2
+    id: start_2
+  - trigger: time
+    at: !input time_3
+    id: start_3
+  # A template trigger works with an empty sensor input too; it fires once when the lead window opens.
+  - trigger: template
+    value_template: >-
+      {% set t = as_datetime(states(alarm_sensor), none) if alarm_sensor not in [none, '', []] else none %}
+      {{ t is not none and t - timedelta(minutes=alarm_lead_minutes | int) <= now() < t }}
+    id: alarm
+  - trigger: state
+    entity_id: !input appliance
+    to: "on"
+    for: !input run_time
+    id: run_time_over
+  - trigger: state
+    entity_id: !input appliance
+    to:
+      - "on"
+      - "off"
+    id: follow
+
+variables:
+  appliance: !input appliance
+  follower: !input follower
+  enable_entity: !input enable_entity
+  days_1: !input days_1
+  days_2: !input days_2
+  days_3: !input days_3
+  today: "{{ ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][now().weekday()] }}"
+  enabled: "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
+
+actions:
+  - choose:
+      - alias: Scheduled start on a chosen weekday
+        conditions:
+          - "{{ enabled }}"
+          - >-
+            {{ (trigger.id == 'start_1' and today in days_1)
+               or (trigger.id == 'start_2' and today in days_2)
+               or (trigger.id == 'start_3' and today in days_3)
+               or trigger.id == 'alarm' }}
+        sequence:
+          - action: homeassistant.turn_on
+            target:
+              entity_id: "{{ appliance }}"
+      - alias: Run time over
+        conditions:
+          - condition: trigger
+            id: run_time_over
+        sequence:
+          - action: homeassistant.turn_off
+            target:
+              entity_id: "{{ appliance }}"
+      - alias: Follower mirrors the appliance
+        conditions:
+          - condition: trigger
+            id: follow
+          - "{{ follower not in [none, '', []] and trigger.from_state is not none and trigger.from_state.state in ['on', 'off'] }}"
+        sequence:
+          - if:
+              - "{{ trigger.to_state.state == 'on' }}"
+            then:
+              - action: homeassistant.turn_on
+                target:
+                  entity_id: "{{ follower }}"
+            else:
+              - action: homeassistant.turn_off
+                target:
+                  entity_id: "{{ follower }}"

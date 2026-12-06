@@ -1,0 +1,203 @@
+blueprint:
+  name: Shutter Heat Protection
+  description: >-
+    Keeps the heat out: during the day, when it is warm outside, warm
+    inside and the sun is bright, the shutters go down to a shading
+    position. Around sunset they go back up, but only the ones still at
+    the shading position, so a shutter you moved yourself stays where you
+    put it. Shutters in front of doors can be guarded by door contacts:
+    they are not lowered while one of those doors is open. An optional
+    switch pauses everything while it is off.
+  domain: automation
+  author: Steffen Wagner
+  homeassistant:
+    min_version: 2024.10.0
+  source_url: https://github.com/wagnst/ha-blueprints/releases/latest/download/shutter_heat_protection.yaml
+  input:
+    covers:
+      name: Shutters
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: cover
+    outdoor_temperature:
+      name: Outdoor temperature sensor
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: temperature
+    outdoor_above:
+      name: Outdoor temperature above
+      default: 24
+      selector:
+        number:
+          min: 10
+          max: 45
+          step: 0.5
+          unit_of_measurement: °C
+    indoor_temperatures:
+      name: Indoor temperature sensors
+      description: Shading starts when any of them is above the indoor threshold.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: sensor
+            device_class: temperature
+    indoor_above:
+      name: Indoor temperature above
+      default: 23
+      selector:
+        number:
+          min: 15
+          max: 35
+          step: 0.5
+          unit_of_measurement: °C
+    illuminance_sensor:
+      name: Illuminance sensor
+      selector:
+        entity:
+          filter:
+            domain: sensor
+            device_class: illuminance
+    illuminance_above:
+      name: Illuminance above
+      description: Only shade while the sun is this bright.
+      default: 20000
+      selector:
+        number:
+          min: 0
+          max: 150000
+          unit_of_measurement: lx
+          mode: box
+    shade_position:
+      name: Shading position
+      description: Position for shading (0 = closed, 100 = open). Use a value no other automation uses, it marks the shutters this blueprint lowered.
+      default: 15
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    reopen_position:
+      name: Reopen position
+      default: 100
+      selector:
+        number:
+          min: 0
+          max: 100
+          unit_of_measurement: "%"
+    reopen_offset:
+      name: Reopen relative to sunset
+      description: When to raise the shaded shutters, relative to sunset (negative = before).
+      default: "-00:30:00"
+      selector:
+        text: {}
+    door_sensors:
+      name: Door contacts (optional)
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: binary_sensor
+    guarded_covers:
+      name: Guarded shutters (optional)
+      description: Not lowered while any door contact above is open.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: cover
+    enable_entity:
+      name: Enable switch (optional)
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - input_boolean
+              - switch
+              - binary_sensor
+
+mode: queued
+max: 5
+max_exceeded: silent
+
+triggers:
+  - trigger: numeric_state
+    entity_id: !input outdoor_temperature
+    above: !input outdoor_above
+    for:
+      minutes: 10
+    id: shade
+  - trigger: numeric_state
+    entity_id: !input indoor_temperatures
+    above: !input indoor_above
+    for:
+      minutes: 10
+    id: shade
+  - trigger: numeric_state
+    entity_id: !input illuminance_sensor
+    above: !input illuminance_above
+    for:
+      minutes: 10
+    id: shade
+  - trigger: sun
+    event: sunset
+    offset: !input reopen_offset
+    id: reopen
+
+variables:
+  covers: !input covers
+  guarded: !input guarded_covers
+  doors: !input door_sensors
+  enable_entity: !input enable_entity
+  outdoor: !input outdoor_temperature
+  indoors: !input indoor_temperatures
+  lux_sensor: !input illuminance_sensor
+  outdoor_above: !input outdoor_above
+  indoor_above: !input indoor_above
+  illuminance_above: !input illuminance_above
+  shade_position: !input shade_position
+  reopen_position: !input reopen_position
+  hot: >-
+    {{ states(outdoor) | float(-100) > outdoor_above
+       and indoors | map('states') | map('float', -100) | select('gt', indoor_above) | list | count > 0
+       and states(lux_sensor) | float(0) > illuminance_above }}
+  doors_open: "{{ doors | select('is_state', 'on') | list | count > 0 }}"
+  targets: >-
+    {% set ns = namespace(out=[]) %}
+    {% for c in covers if not is_state(c, 'unavailable') %}
+      {% set pos = state_attr(c, 'current_position') %}
+      {% if pos is not none %}
+        {% if trigger.id == 'shade' and pos | int > shade_position | int and not (doors_open and c in guarded) %}{% set ns.out = ns.out + [c] %}
+        {% elif trigger.id == 'reopen' and pos | int == shade_position | int %}{% set ns.out = ns.out + [c] %}{% endif %}
+      {% endif %}
+    {% endfor %}{{ ns.out }}
+
+conditions:
+  - "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
+  - "{{ targets | count > 0 }}"
+  # Shade only in daylight and before the reopen time, so a late warm spell does not lower them again.
+  - condition: or
+    conditions:
+      - condition: trigger
+        id: reopen
+      - condition: and
+        conditions:
+          - "{{ hot }}"
+          - condition: sun
+            after: sunrise
+            before: sunset
+            before_offset: !input reopen_offset
+
+actions:
+  - action: cover.set_cover_position
+    target:
+      entity_id: "{{ targets }}"
+    data:
+      position: "{{ shade_position if trigger.id == 'shade' else reopen_position }}"
