@@ -109,6 +109,23 @@ blueprint:
               - input_boolean
               - switch
               - binary_sensor
+    notify_targets:
+      name: Notify (optional)
+      description: >-
+        Notify entities (e.g. phones) that get a short message whenever this
+        automation actually does something. Leave empty for no messages.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: notify
+    notify_title:
+      name: Notification title (optional)
+      description: Title of those messages, e.g. the name of the home, so you know which instance sent it.
+      default: ""
+      selector:
+        text: {}
 
 mode: queued
 max: 5
@@ -138,6 +155,8 @@ variables:
   guarded: !input guarded_covers
   doors: !input door_sensors
   enable_entity: !input enable_entity
+  notify_targets: !input notify_targets
+  notify_title: !input notify_title
   close_below: !input close_below
   open_above: !input open_above
   close_position: !input close_position
@@ -171,3 +190,14 @@ actions:
       entity_id: "{{ targets }}"
     data:
       position: "{{ close_position if action_mode == 'close' else open_position }}"
+  - alias: Tell the notify targets what happened
+    if: "{{ notify_targets | count > 0 }}"
+    then:
+      - action: notify.send_message
+        continue_on_error: true
+        target:
+          entity_id: "{{ notify_targets }}"
+        data:
+          title: "{{ notify_title }}"
+          message: >-
+            {% if action_mode == 'close' %}Shutters down to {{ close_position }} %: {% else %}Shutters up to {{ open_position }} %: {% endif %}{{ targets | map('state_attr', 'friendly_name') | join(', ') }}

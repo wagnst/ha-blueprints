@@ -62,12 +62,30 @@ blueprint:
           max: 600
           unit_of_measurement: seconds
           mode: box
+    notify_targets:
+      name: Notify (optional)
+      description: >-
+        Notify entities (e.g. phones) that get a short message whenever this
+        automation actually does something. Leave empty for no messages.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            domain: notify
+    notify_title:
+      name: Notification title (optional)
+      description: Title of those messages, e.g. the name of the home, so you know which instance sent it.
+      default: ""
+      selector:
+        text: {}
 
 # One run handles a whole door-open "session" (open cover, wait for the
 # door to be closed, restore). While a session runs, new door-open events
 # are part of that session and handled by its waits, so additional
 # triggers are silently ignored instead of restarting the run — a restart
 # would lose the memorized position.
+
 mode: single
 max_exceeded: silent
 
@@ -83,6 +101,8 @@ variables:
   door: !input door_sensor
   cover: !input cover
   restore_on_close: !input restore_on_close
+  notify_targets: !input notify_targets
+  notify_title: !input notify_title
   # Snapshot of the cover before it is opened, used for the restore.
   memorized_position: "{{ state_attr(cover, 'current_position') }}"
   memorized_state: "{{ states(cover) }}"
@@ -102,6 +122,18 @@ actions:
     action: cover.open_cover
     target:
       entity_id: "{{ cover }}"
+
+  - alias: Tell the notify targets what happened
+    if: "{{ notify_targets | count > 0 }}"
+    then:
+      - action: notify.send_message
+        continue_on_error: true
+        target:
+          entity_id: "{{ notify_targets }}"
+        data:
+          title: "{{ notify_title }}"
+          message: >-
+            {{ state_attr(door, 'friendly_name') or door }} opened: {{ state_attr(cover, 'friendly_name') or cover }} raised
 
   - alias: Stop here unless the previous position should be restored
     condition: template
@@ -165,3 +197,14 @@ actions:
           - action: cover.close_cover
             target:
               entity_id: "{{ cover }}"
+  - alias: Tell the notify targets what happened
+    if: "{{ notify_targets | count > 0 }}"
+    then:
+      - action: notify.send_message
+        continue_on_error: true
+        target:
+          entity_id: "{{ notify_targets }}"
+        data:
+          title: "{{ notify_title }}"
+          message: >-
+            {{ state_attr(cover, 'friendly_name') or cover }} restored {% if memorized_position is not none %}to {{ memorized_position }} %{% else %}(closed){% endif %}
