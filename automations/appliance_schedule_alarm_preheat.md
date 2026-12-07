@@ -10,7 +10,7 @@ a smart plug:
 - switches it on a set time before the next alarm of an Echo or a phone,
   so the coffee is ready when you get up;
 - switches it off after a run time (default 2 hours), also when you
-  switched it on by hand;
+  switched it on by hand; a run time of 0 turns this off;
 - optionally lets a second light or switch (e.g. the LED strip at the
   coffee bar) follow the appliance on and off.
 
@@ -32,7 +32,7 @@ No helper entities are required.
 | --- | --- | --- | --- |
 | Appliance | yes | – | The switch to run. |
 | Follower | no | – | Light or switch switched on and off together with the appliance. |
-| Run time | no | 2 h | Switch the appliance off after it has been on this long. |
+| Run time | no | 2 h | Switch the appliance off after it has been on this long. 0 = never switch off automatically. |
 | Start 1 / Start 1 on | no | 07:45, Mon–Fri | Time and weekdays of the first start. Leave the weekdays empty to disable it. |
 | Start 2 / Start 2 on | no | 09:00, Sat–Sun | |
 | Start 3 / Start 3 on | no | 14:45, every day | |
@@ -46,11 +46,17 @@ No helper entities are required.
 
 1. At each start time, the appliance is switched on if today is one of
    that start's weekdays and the enable switch is on.
+   If the appliance is already on, nothing happens (no second switch-on,
+   no message).
 2. When the alarm sensor's time minus the lead time is reached, the
    appliance is switched on (once per alarm). An unavailable or empty
-   alarm sensor never triggers.
+   alarm sensor never triggers. As with the start times, nothing happens
+   if the appliance is already on.
 3. Once the appliance has been on for the run time, it is switched off,
-   however it was switched on.
+   however it was switched on. With a run time of 0 it is never switched
+   off automatically. The run time starts again whenever the appliance
+   goes `unavailable`, so a plug that drops off the network often may
+   never be switched off.
 4. Every on/off change of the appliance is mirrored to the follower.
    Changes from or to `unavailable` are ignored, so a restart does not
    switch the follower.
@@ -63,6 +69,9 @@ No helper entities are required.
 3. Switch the appliance on by hand → the follower follows, and the run
    time still applies.
 4. Turn the enable switch off and repeat step 1 → nothing happens.
+5. Switch the appliance on by hand, then let a start time pass → no
+   second switch-on and no message.
+6. Set the run time to 0 and switch the appliance on → it stays on.
 
 ## Troubleshooting
 

@@ -36,7 +36,9 @@ blueprint:
               - switch
     run_time:
       name: Run time
-      description: Switch the appliance off after it has been on this long.
+      description: >-
+        Switch the appliance off after it has been on this long.
+        0 = never switch off automatically.
       default:
         hours: 2
       selector:
@@ -177,6 +179,11 @@ variables:
   days_1: !input days_1
   days_2: !input days_2
   days_3: !input days_3
+  run_time: !input run_time
+  run_time_s: >-
+    {{ (run_time.hours | default(0) | int) * 3600
+       + (run_time.minutes | default(0) | int) * 60
+       + (run_time.seconds | default(0) | int) }}
   today: "{{ ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][now().weekday()] }}"
   enabled: "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
 
@@ -185,6 +192,8 @@ actions:
       - alias: Scheduled start on a chosen weekday
         conditions:
           - "{{ enabled }}"
+          # Already on (e.g. alarm start came first): no second on or message.
+          - "{{ not is_state(appliance, 'on') }}"
           - >-
             {{ (trigger.id == 'start_1' and today in days_1)
                or (trigger.id == 'start_2' and today in days_2)
@@ -209,6 +218,8 @@ actions:
         conditions:
           - condition: trigger
             id: run_time_over
+          # Run time 0 = no auto-off (the trigger fires at once, this stops it).
+          - "{{ run_time_s | int > 0 }}"
         sequence:
           - action: homeassistant.turn_off
             target:
