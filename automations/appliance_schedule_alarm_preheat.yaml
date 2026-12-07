@@ -180,10 +180,12 @@ variables:
   days_2: !input days_2
   days_3: !input days_3
   run_time: !input run_time
+  # The run time in seconds; YAML may give it as {hours: 2} or as "02:00:00".
   run_time_s: >-
-    {{ (run_time.hours | default(0) | int) * 3600
-       + (run_time.minutes | default(0) | int) * 60
-       + (run_time.seconds | default(0) | int) }}
+    {{ ((as_timedelta(run_time) if run_time is string
+         else timedelta(days=run_time.days | default(0), hours=run_time.hours | default(0),
+                        minutes=run_time.minutes | default(0), seconds=run_time.seconds | default(0)))
+        .total_seconds()) | int }}
   today: "{{ ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][now().weekday()] }}"
   enabled: "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
 
