@@ -1,0 +1,308 @@
+blueprint:
+  name: Homematic IP 6-Button Actions
+  description: >-
+    Runs your own actions when a button of a Homematic IP wall remote is
+    pressed, e.g. an HmIP-WRC6 (6 buttons) or HmIP-WRC2 (2 buttons) on the
+    official Homematic IP Cloud integration. Each button is picked as its
+    event entity, with an optional action for a short press and one for a
+    long press. Buttons or actions left empty do nothing. Works with any
+    event entity that reports short_release and long_press.
+  domain: automation
+  author: Steffen Wagner
+  homeassistant:
+    min_version: 2026.7.0
+  source_url: https://github.com/wagnst/ha-blueprints/releases/latest/download/homematicip_6_button_actions.yaml
+  input:
+    button_1_section:
+      name: Button 1 (top left)
+      icon: mdi:numeric-1-box-outline
+      input:
+        button_1:
+          name: Button 1 event entity
+          description: >-
+            The button's event entity, e.g. event.<remote>_button_1.
+            Leave empty if the remote has no button 1.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: event
+        button_1_short:
+          name: Short press
+          default: []
+          selector:
+            action: {}
+        button_1_long:
+          name: Long press
+          description: Runs when the button is held. Some devices repeat this while it is held.
+          default: []
+          selector:
+            action: {}
+    button_2_section:
+      name: Button 2 (top right)
+      icon: mdi:numeric-2-box-outline
+      input:
+        button_2:
+          name: Button 2 event entity
+          description: >-
+            The button's event entity, e.g. event.<remote>_button_2.
+            Leave empty if the remote has no button 2.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: event
+        button_2_short:
+          name: Short press
+          default: []
+          selector:
+            action: {}
+        button_2_long:
+          name: Long press
+          description: Runs when the button is held. Some devices repeat this while it is held.
+          default: []
+          selector:
+            action: {}
+    button_3_section:
+      name: Button 3 (middle left)
+      icon: mdi:numeric-3-box-outline
+      input:
+        button_3:
+          name: Button 3 event entity
+          description: >-
+            The button's event entity, e.g. event.<remote>_button_3.
+            Leave empty if the remote has no button 3.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: event
+        button_3_short:
+          name: Short press
+          default: []
+          selector:
+            action: {}
+        button_3_long:
+          name: Long press
+          description: Runs when the button is held. Some devices repeat this while it is held.
+          default: []
+          selector:
+            action: {}
+    button_4_section:
+      name: Button 4 (middle right)
+      icon: mdi:numeric-4-box-outline
+      input:
+        button_4:
+          name: Button 4 event entity
+          description: >-
+            The button's event entity, e.g. event.<remote>_button_4.
+            Leave empty if the remote has no button 4.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: event
+        button_4_short:
+          name: Short press
+          default: []
+          selector:
+            action: {}
+        button_4_long:
+          name: Long press
+          description: Runs when the button is held. Some devices repeat this while it is held.
+          default: []
+          selector:
+            action: {}
+    button_5_section:
+      name: Button 5 (bottom left)
+      icon: mdi:numeric-5-box-outline
+      input:
+        button_5:
+          name: Button 5 event entity
+          description: >-
+            The button's event entity, e.g. event.<remote>_button_5.
+            Leave empty if the remote has no button 5.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: event
+        button_5_short:
+          name: Short press
+          default: []
+          selector:
+            action: {}
+        button_5_long:
+          name: Long press
+          description: Runs when the button is held. Some devices repeat this while it is held.
+          default: []
+          selector:
+            action: {}
+    button_6_section:
+      name: Button 6 (bottom right)
+      icon: mdi:numeric-6-box-outline
+      input:
+        button_6:
+          name: Button 6 event entity
+          description: >-
+            The button's event entity, e.g. event.<remote>_button_6.
+            Leave empty if the remote has no button 6.
+          default: []
+          selector:
+            entity:
+              filter:
+                domain: event
+        button_6_short:
+          name: Short press
+          default: []
+          selector:
+            action: {}
+        button_6_long:
+          name: Long press
+          description: Runs when the button is held. Some devices repeat this while it is held.
+          default: []
+          selector:
+            action: {}
+
+# One press is one run. queued keeps presses in order and drops none while an
+# earlier action still runs; start long routines with script.turn_on so they
+# do not hold up the next press. max guards against a stuck action.
+mode: queued
+max: 10
+
+triggers:
+  - trigger: event.received
+    id: button_1_short
+    target:
+      entity_id: !input button_1
+    options:
+      event_type:
+        - short_release
+  - trigger: event.received
+    id: button_1_long
+    target:
+      entity_id: !input button_1
+    options:
+      event_type:
+        - long_press
+  - trigger: event.received
+    id: button_2_short
+    target:
+      entity_id: !input button_2
+    options:
+      event_type:
+        - short_release
+  - trigger: event.received
+    id: button_2_long
+    target:
+      entity_id: !input button_2
+    options:
+      event_type:
+        - long_press
+  - trigger: event.received
+    id: button_3_short
+    target:
+      entity_id: !input button_3
+    options:
+      event_type:
+        - short_release
+  - trigger: event.received
+    id: button_3_long
+    target:
+      entity_id: !input button_3
+    options:
+      event_type:
+        - long_press
+  - trigger: event.received
+    id: button_4_short
+    target:
+      entity_id: !input button_4
+    options:
+      event_type:
+        - short_release
+  - trigger: event.received
+    id: button_4_long
+    target:
+      entity_id: !input button_4
+    options:
+      event_type:
+        - long_press
+  - trigger: event.received
+    id: button_5_short
+    target:
+      entity_id: !input button_5
+    options:
+      event_type:
+        - short_release
+  - trigger: event.received
+    id: button_5_long
+    target:
+      entity_id: !input button_5
+    options:
+      event_type:
+        - long_press
+  - trigger: event.received
+    id: button_6_short
+    target:
+      entity_id: !input button_6
+    options:
+      event_type:
+        - short_release
+  - trigger: event.received
+    id: button_6_long
+    target:
+      entity_id: !input button_6
+    options:
+      event_type:
+        - long_press
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: button_1_short
+        sequence: !input button_1_short
+      - conditions:
+          - condition: trigger
+            id: button_1_long
+        sequence: !input button_1_long
+      - conditions:
+          - condition: trigger
+            id: button_2_short
+        sequence: !input button_2_short
+      - conditions:
+          - condition: trigger
+            id: button_2_long
+        sequence: !input button_2_long
+      - conditions:
+          - condition: trigger
+            id: button_3_short
+        sequence: !input button_3_short
+      - conditions:
+          - condition: trigger
+            id: button_3_long
+        sequence: !input button_3_long
+      - conditions:
+          - condition: trigger
+            id: button_4_short
+        sequence: !input button_4_short
+      - conditions:
+          - condition: trigger
+            id: button_4_long
+        sequence: !input button_4_long
+      - conditions:
+          - condition: trigger
+            id: button_5_short
+        sequence: !input button_5_short
+      - conditions:
+          - condition: trigger
+            id: button_5_long
+        sequence: !input button_5_long
+      - conditions:
+          - condition: trigger
+            id: button_6_short
+        sequence: !input button_6_short
+      - conditions:
+          - condition: trigger
+            id: button_6_long
+        sequence: !input button_6_long
