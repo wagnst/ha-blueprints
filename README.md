@@ -111,6 +111,17 @@ and notification targets.
 
 [Code](automations/lock_on_schedule.yaml) · [Documentation](automations/lock_on_schedule.md)
 
+### [Homematic IP 6-Button Actions](automations/homematicip_6_button_actions.md)
+
+Puts your own actions on the buttons of a Homematic IP wall remote (e.g.
+HmIP-WRC6 or HmIP-WRC2) on the official Homematic IP Cloud integration:
+an optional action per button for a short and for a long press, triggered
+by the buttons' event entities. Presses are queued, so none is dropped.
+
+[![Open your Home Assistant instance and show the blueprint import dialog with a specific blueprint pre-filled.](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2Fwagnst%2Fha-blueprints%2Freleases%2Flatest%2Fdownload%2Fhomematicip_6_button_actions.yaml)
+
+[Code](automations/homematicip_6_button_actions.yaml) · [Documentation](automations/homematicip_6_button_actions.md)
+
 ## License
 
 [MIT](LICENSE)
