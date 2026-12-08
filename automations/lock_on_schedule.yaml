@@ -4,7 +4,9 @@ blueprint:
     Locks a door lock (e.g. a Nuki) at a set time every day, but only when the
     door contact reports the door closed. If the door is open or its contact
     is unavailable, the lock is left alone and the notify targets are told,
-    so a lock bolt never shoots out into an open door. A lock that is already
+    so a lock bolt never shoots out into an open door. Optionally it also locks
+    when the contact is unknown or unavailable (e.g. a Nuki contact after a
+    Home Assistant restart, until the door moves). A lock that is already
     locked is left as it is. An optional switch pauses it while it is off.
   domain: automation
   author: Steffen Wagner
@@ -41,6 +43,16 @@ blueprint:
               - input_boolean
               - switch
               - binary_sensor
+    lock_when_contact_unknown:
+      name: Lock when the contact is unknown
+      description: >-
+        Also lock when the door contact reports neither open nor closed
+        (unknown or unavailable). A Nuki's contact over MQTT reads unknown after
+        every Home Assistant restart until the door moves, which would leave the
+        door unlocked. An open door still is never locked.
+      default: false
+      selector:
+        boolean: {}
     notify_targets:
       name: Notify (optional)
       description: >-
@@ -69,6 +81,7 @@ triggers:
 variables:
   lock: !input lock
   door: !input door_sensor
+  lock_when_unknown: !input lock_when_contact_unknown
   enable_entity: !input enable_entity
   notify_targets: !input notify_targets
   notify_title: !input notify_title
@@ -80,9 +93,7 @@ conditions:
 
 actions:
   - if:
-      - condition: state
-        entity_id: !input door_sensor
-        state: "off"
+      - "{{ is_state(door, 'off') or (lock_when_unknown and not is_state(door, 'on')) }}"
     then:
       - action: lock.lock
         target:
@@ -96,7 +107,8 @@ actions:
               entity_id: "{{ notify_targets }}"
             data:
               title: "{{ notify_title }}"
-              message: "{{ lock_name }} locked ({{ now().strftime('%H:%M') }})."
+              message: >-
+                {{ lock_name }} locked ({{ now().strftime('%H:%M') }}){{ '' if is_state(door, 'off') else ', door contact ' ~ states(door) }}.
     else:
       - alias: Door open or contact unavailable, leave the lock alone and tell the notify targets
         if: "{{ notify_targets | count > 0 }}"
