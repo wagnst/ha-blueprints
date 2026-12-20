@@ -78,6 +78,18 @@ blueprint:
           min: 0
           max: 100
           unit_of_measurement: "%"
+    cover_delay:
+      name: Delay between shutters
+      description: >-
+        0 moves all shutters with one call. Above 0, they move one at a time,
+        this many seconds apart: some actuators (e.g. Homematic IP) drop a
+        command when several arrive at once.
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 10
+          unit_of_measurement: s
     door_sensors:
       name: Door contacts (optional)
       description: >-
@@ -161,6 +173,7 @@ variables:
   open_above: !input open_above
   close_position: !input close_position
   open_position: !input open_position
+  cover_delay: !input cover_delay
   lux: "{{ states(sensor) | float(-1) }}"
   # A door contact triggers a catch-up: the current illuminance decides which way.
   action_mode: >-
@@ -185,11 +198,25 @@ conditions:
   - "{{ action_mode in ['close', 'open'] and targets | count > 0 }}"
 
 actions:
-  - action: cover.set_cover_position
-    target:
-      entity_id: "{{ targets }}"
-    data:
-      position: "{{ close_position if action_mode == 'close' else open_position }}"
+  - if: "{{ cover_delay | int(0) > 0 }}"
+    then:
+      - repeat:
+          for_each: "{{ targets }}"
+          sequence:
+            - action: cover.set_cover_position
+              continue_on_error: true
+              target:
+                entity_id: "{{ repeat.item }}"
+              data:
+                position: "{{ close_position if action_mode == 'close' else open_position }}"
+            - delay:
+                seconds: "{{ cover_delay | int(0) }}"
+    else:
+      - action: cover.set_cover_position
+        target:
+          entity_id: "{{ targets }}"
+        data:
+          position: "{{ close_position if action_mode == 'close' else open_position }}"
   - alias: Tell the notify targets what happened
     if: "{{ notify_targets | count > 0 }}"
     then:

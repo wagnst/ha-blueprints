@@ -37,6 +37,7 @@ No helper entities are required.
 | Stable for | no | 5 min | How long the illuminance must stay beyond a threshold before the shutters move. |
 | Close position | no | 20 % | Position to lower to (0 = closed, 100 = open). |
 | Open position | no | 100 % | Position to raise to. |
+| Delay between shutters | no | 0 s | 0 moves all shutters with one call. Above 0, they move one at a time, this many seconds apart, for actuators that drop commands sent at once (e.g. Homematic IP). |
 | Door contacts | no | – | Contacts that guard the shutters below. |
 | Guarded shutters | no | – | Shutters not moved while any of the door contacts is open. |
 | Enable switch | no | – | The automation only acts while this entity is on. |
@@ -50,7 +51,8 @@ No helper entities are required.
 2. Every selected shutter that is above the close position (or below the
    open position) and not unavailable is a target. Guarded shutters are
    skipped while one of the doors is open.
-3. The targets move to the close (or open) position in one call.
+3. The targets move to the close (or open) position in one call, or one
+   at a time with *Delay between shutters* in between when that is set.
 4. When the last open door has been closed for a minute, the current
    illuminance decides whether the guarded shutters catch up on a close
    or an open. Between the two thresholds nothing happens.
