@@ -10,7 +10,7 @@ blueprint:
     Optionally the cover's previous position is memorized and restored
     after the door has been closed again — but only if the cover is still
     fully open at that moment, so a manual change always wins. No helper
-    entities required.
+    entities required. An optional switch pauses it while it is off.
   domain: automation
   author: Steffen Wagner
   homeassistant:
@@ -62,6 +62,20 @@ blueprint:
           max: 600
           unit_of_measurement: seconds
           mode: box
+    enable_entity:
+      name: Enable switch (optional)
+      description: >-
+        Act only while this entity is on, e.g. an "automations" toggle.
+        Leave empty to act always. A restore that is already waiting
+        still finishes.
+      default: []
+      selector:
+        entity:
+          filter:
+            domain:
+              - input_boolean
+              - switch
+              - binary_sensor
     notify_targets:
       name: Notify (optional)
       description: >-
@@ -101,6 +115,7 @@ variables:
   door: !input door_sensor
   cover: !input cover
   restore_on_close: !input restore_on_close
+  enable_entity: !input enable_entity
   notify_targets: !input notify_targets
   notify_title: !input notify_title
   # Snapshot of the cover before it is opened, used for the restore.
@@ -108,6 +123,7 @@ variables:
   memorized_state: "{{ states(cover) }}"
 
 conditions:
+  - "{{ enable_entity in [none, '', []] or is_state(enable_entity, 'on') }}"
   # Act only when the cover is available and not already (fully) open:
   # position below 99 for position-capable covers (some report 99 when
   # fully open), any state but 'open' for covers without position.
