@@ -3,10 +3,11 @@ blueprint:
   description: >-
     Runs your own actions when a button of a Homematic IP wall remote is
     pressed, e.g. an HmIP-WRC6 (6 buttons) or HmIP-WRC2 (2 buttons) on the
-    official Homematic IP Cloud integration. Each button is picked as its
-    event entity, with an optional action for a short press and one for a
-    long press. Buttons or actions left empty do nothing. Works with any
-    event entity that reports short_release and long_press.
+    official Homematic IP Cloud integration or the Homematic IP Local (HCU)
+    integration. Each button is picked as its event entity, with an optional
+    action for a short press and one for a long press. Buttons or actions
+    left empty do nothing. Works with any event entity that reports
+    short_release / long_press (cloud) or press_short / press_long_start (HCU).
   domain: automation
   author: Steffen Wagner
   homeassistant:
@@ -178,6 +179,7 @@ triggers:
     options:
       event_type:
         - short_release
+        - press_short
   - trigger: event.received
     id: button_1_long
     target:
@@ -185,6 +187,7 @@ triggers:
     options:
       event_type:
         - long_press
+        - press_long_start
   - trigger: event.received
     id: button_2_short
     target:
@@ -192,6 +195,7 @@ triggers:
     options:
       event_type:
         - short_release
+        - press_short
   - trigger: event.received
     id: button_2_long
     target:
@@ -199,6 +203,7 @@ triggers:
     options:
       event_type:
         - long_press
+        - press_long_start
   - trigger: event.received
     id: button_3_short
     target:
@@ -206,6 +211,7 @@ triggers:
     options:
       event_type:
         - short_release
+        - press_short
   - trigger: event.received
     id: button_3_long
     target:
@@ -213,6 +219,7 @@ triggers:
     options:
       event_type:
         - long_press
+        - press_long_start
   - trigger: event.received
     id: button_4_short
     target:
@@ -220,6 +227,7 @@ triggers:
     options:
       event_type:
         - short_release
+        - press_short
   - trigger: event.received
     id: button_4_long
     target:
@@ -227,6 +235,7 @@ triggers:
     options:
       event_type:
         - long_press
+        - press_long_start
   - trigger: event.received
     id: button_5_short
     target:
@@ -234,6 +243,7 @@ triggers:
     options:
       event_type:
         - short_release
+        - press_short
   - trigger: event.received
     id: button_5_long
     target:
@@ -241,6 +251,7 @@ triggers:
     options:
       event_type:
         - long_press
+        - press_long_start
   - trigger: event.received
     id: button_6_short
     target:
@@ -248,6 +259,7 @@ triggers:
     options:
       event_type:
         - short_release
+        - press_short
   - trigger: event.received
     id: button_6_long
     target:
@@ -255,6 +267,7 @@ triggers:
     options:
       event_type:
         - long_press
+        - press_long_start
 
 actions:
   - choose:
